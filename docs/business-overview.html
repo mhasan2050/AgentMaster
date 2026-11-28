@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentMaster — Business Overview</title>
+<style>
+  :root { --ink:#14213d; --muted:#5b6475; --accent:#2563eb; --good:#059669; --bg:#f6f7fb; --card:#fff; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:#0f172a; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); }
+  .deck { height:100%; display:grid; place-items:center; }
+  .slide { display:none; width:min(100vw,177.78vh); aspect-ratio:16/9; background:var(--bg); padding:5.5% 7%; position:relative; overflow:hidden; font-size:min(1.9vw,3.4vh); }
+  .slide.active { display:flex; flex-direction:column; }
+  h1 { font-size:2.6em; line-height:1.1; margin:0 0 .4em; letter-spacing:-.02em; }
+  h2 { font-size:1.9em; margin:0 0 .8em; letter-spacing:-.01em; }
+  p { margin:0 0 .6em; line-height:1.45; }
+  .kicker { text-transform:uppercase; letter-spacing:.12em; font-size:.7em; color:var(--accent); font-weight:700; margin-bottom:.8em; }
+  .lead { font-size:1.2em; color:var(--muted); max-width:30em; }
+  .grid { display:grid; gap:1em; flex:1; align-content:start; }
+  .g3 { grid-template-columns:repeat(3,1fr); } .g2 { grid-template-columns:repeat(2,1fr); } .g4 { grid-template-columns:repeat(4,1fr); }
+  .card { background:var(--card); border-radius:.6em; padding:1em 1.1em; box-shadow:0 .15em .6em rgba(20,33,61,.08); }
+  .card h3 { margin:0 0 .35em; font-size:1em; }
+  .card p { color:var(--muted); font-size:.85em; margin:0; }
+  .big { font-size:2.3em; font-weight:800; color:var(--accent); line-height:1; margin-bottom:.15em; }
+  .big.good { color:var(--good); }
+  .compact .big { font-size:1.5em; }
+  .compact .card { padding:.8em 1em; }
+  .title-slide { background:linear-gradient(135deg,#1e3a8a,#2563eb 60%,#0ea5e9); color:#fff; justify-content:center; }
+  .title-slide .lead { color:#dbeafe; }
+  .title-slide .kicker { color:#bfdbfe; }
+  .footer { position:absolute; bottom:3.5%; left:7%; right:7%; display:flex; justify-content:space-between; font-size:.6em; color:var(--muted); }
+  .title-slide .footer { color:#bfdbfe; }
+  .note { font-size:.62em; color:var(--muted); margin-top:auto; padding-top:.8em; }
+  .calc { display:grid; grid-template-columns:1.1fr 1fr; gap:1.4em; flex:1; }
+  .inputs label { display:flex; justify-content:space-between; align-items:center; background:#fff; padding:.5em .8em; border-radius:.5em; margin-bottom:.45em; font-size:.85em; box-shadow:0 .1em .4em rgba(20,33,61,.06); }
+  .inputs input { width:5.5em; font:inherit; font-weight:700; text-align:right; border:1px solid #cbd5e1; border-radius:.35em; padding:.15em .35em; color:var(--accent); }
+  .result { background:#fff; border-radius:.6em; padding:1em 1.2em; box-shadow:0 .15em .6em rgba(20,33,61,.08); display:flex; flex-direction:column; gap:.7em; }
+  .result .row { display:flex; justify-content:space-between; align-items:baseline; border-bottom:1px dashed #e2e8f0; padding-bottom:.4em; font-size:.9em; }
+  .result .row strong { font-size:1.3em; }
+  .result .total strong { color:var(--good); font-size:1.8em; }
+  .chart { display:flex; flex-direction:column; align-items:center; gap:.5em; font-size:.85em; }
+  .node { background:#fff; border-radius:.5em; padding:.45em .9em; box-shadow:0 .1em .4em rgba(20,33,61,.1); text-align:center; }
+  .node.person { border-top:.25em solid var(--accent); font-weight:700; }
+  .node.agent { border-top:.25em solid var(--good); font-size:.85em; }
+  .branch { display:flex; gap:2.5em; }
+  .branch > div { display:flex; flex-direction:column; align-items:center; gap:.4em; }
+  .line { width:2px; height:.8em; background:#94a3b8; }
+  .flow { display:flex; align-items:stretch; gap:.6em; margin:.4em 0 1em; }
+  .flow .card { flex:1; text-align:center; }
+  .arrow { align-self:center; color:var(--accent); font-size:1.5em; font-weight:700; }
+  ul.clean { list-style:none; padding:0; margin:0; }
+  ul.clean li { padding:.45em 0 .45em 1.6em; position:relative; line-height:1.35; }
+  ul.clean li::before { content:"✓"; position:absolute; left:0; color:var(--good); font-weight:800; }
+  .timeline { display:grid; grid-template-columns:repeat(3,1fr); gap:1em; }
+  .timeline .card { border-top:.3em solid var(--accent); }
+  .nav { position:fixed; bottom:12px; right:16px; color:#94a3b8; font-size:12px; }
+  @media print {
+    @page { size:13.333in 7.5in; margin:0; }
+    html,body { background:#fff; }
+    .slide { display:flex !important; width:13.333in; height:7.5in; aspect-ratio:auto; font-size:20px; page-break-after:always; }
+    .nav { display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="deck">
+
+<!-- 1 -->
+<section class="slide title-slide active">
+  <div class="kicker">Business overview</div>
+  <h1>Digital team members that get on with routine work —<br>with you in control of every pound and every decision</h1>
+  <p class="lead">AgentMaster’s AI assistants don’t wait to be asked: they keep an eye on their area, act when something arrives, remember what matters and pass work to each other. Spending is capped by budgets you set, and anything important waits for a manager’s OK.</p>
+  <div class="footer"><span>AgentMaster</span><span>Use → or space to advance</span></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">The problem</div>
+  <h2>Skilled people spend a large share of their week on routine work</h2>
+  <div class="grid g3">
+    <div class="card"><div class="big">~5 hrs</div><h3>per person, per week</h3><p>Typical time on repetitive writing: answering similar customer questions, status updates, first drafts.</p></div>
+    <div class="card"><div class="big">~3 hrs</div><h3>reading &amp; summarising</h3><p>Turning documents, emails and notes into something a decision-maker can act on.</p></div>
+    <div class="card"><div class="big">Slow</div><h3>response times</h3><p>Customers and colleagues wait while staff work through queues by hand.</p></div>
+  </div>
+  <p class="note">Hours are illustrative planning assumptions, not measurements. A pilot replaces them with your own figures.</p>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">What it does</div>
+  <h2>An assistant for each routine job — each with a human owner</h2>
+  <div class="flow">
+    <div class="card"><h3>1 · Assistant does the work</h3><p>Spots new work and drafts the reply, summary or figures.</p></div>
+    <div class="arrow">→</div>
+    <div class="card"><h3>2 · Important steps wait</h3><p>Sending or changing things in connected business systems is queued for approval.</p></div>
+    <div class="arrow">→</div>
+    <div class="card"><h3>3 · Manager decides</h3><p>One click to approve or reject — and the assistant picks the work straight back up.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="card"><h3>Customer Support</h3><p>Clear, polite first drafts to customer questions.</p></div>
+    <div class="card"><h3>Research Assistant</h3><p>Concise summaries of long documents and notes.</p></div>
+    <div class="card"><h3>Finance Assistant</h3><p>Organises financial information and drafts reports.</p></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Working on their own</div>
+  <h2>They don’t wait to be asked — like good staff</h2>
+  <div class="grid g3">
+    <div class="card"><h3>Keeps on top of things</h3><p>Checks its area at set times and gets on with what it finds.</p></div>
+    <div class="card"><h3>Acts when work arrives</h3><p>A new email, ticket or document starts the work — no hand-off needed.</p></div>
+    <div class="card"><h3>Finishes bigger jobs</h3><p>Give it an outcome; it plans the steps and works through them.</p></div>
+    <div class="card"><h3>Remembers what matters</h3><p>Customer preferences and past decisions — no asking twice.</p></div>
+    <div class="card"><h3>Works as a team</h3><p>Support asks Finance to check a refund, then uses the answer.</p></div>
+    <div class="card"><h3>Follows through</h3><p>After a manager decides, it picks the job straight back up.</p></div>
+  </div>
+  <p class="note">Switched on assistant by assistant. Independent work uses the same spending limits, approvals and activity record — and an assistant pauses itself if something goes wrong.</p>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">The numbers — try your own</div>
+  <h2>What the time saved is worth</h2>
+  <div class="calc">
+    <div class="inputs">
+      <label>Staff using assistants <input id="staff" type="number" min="1" value="10"></label>
+      <label>Hours saved per person / week <input id="hours" type="number" min="0" step="0.5" value="4"></label>
+      <label>Loaded cost per hour (£) <input id="rate" type="number" min="0" value="45"></label>
+      <label>Working weeks per year <input id="weeks" type="number" min="1" value="46"></label>
+      <label>AI spending limit per month (£) <input id="budget" type="number" min="0" value="200"></label>
+    </div>
+    <div class="result">
+      <div class="row"><span>Hours freed per year</span><strong id="outHours"></strong></div>
+      <div class="row"><span>Value of time freed</span><strong id="outValue"></strong></div>
+      <div class="row"><span>AI spend (monthly limit × 12)*</span><strong id="outCost"></strong></div>
+      <div class="row total"><span>Net value per year</span><strong id="outNet"></strong></div>
+      <div class="row" style="border:0"><span>Every £1 of AI spend returns</span><strong id="outRoi"></strong></div>
+    </div>
+  </div>
+  <p class="note">Example inputs only — edit any figure live. *AI usage spend, kept within the monthly limit you set; excludes hosting, licence and staff time to set up. Limits are strong guardrails rather than a guarantee; keep a spending alert with the AI provider as well.</p>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Control &amp; risk</div>
+  <h2>You stay in charge of money, decisions and access</h2>
+  <div class="grid g2 compact">
+    <div class="card"><div class="big good">£</div><h3>Spending limits you set</h3><p>A monthly limit for the whole business and a separate one for each assistant. Usage is tracked as it happens, and runs stop when a limit is reached.</p></div>
+    <div class="card"><div class="big good">✓</div><h3>Nothing important without approval</h3><p>Actions that send or change things in your connected systems wait for the responsible manager. Rejected means it never happens.</p></div>
+    <div class="card"><div class="big good">≡</div><h3>Full record of activity</h3><p>What each assistant did and why — whether a person asked or it acted on its own — what it cost, who approved it and when.</p></div>
+    <div class="card"><div class="big good">🔒</div><h3>Right people, right access</h3><p>Administrators, operators and read-only auditors; optional two-step sign-in and Microsoft sign-in.</p></div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Accountability</div>
+  <h2>Every assistant reports to a named person — just like staff</h2>
+  <div class="grid g2" style="grid-template-columns:1.4fr 1fr; align-items:center">
+    <div class="chart">
+      <div class="node person">Owner / Administrator</div>
+      <div class="line"></div>
+      <div class="branch">
+        <div><div class="node person">Operations Manager</div><div class="line"></div><div class="node agent">Customer Support</div><div class="node agent">Research Assistant</div></div>
+        <div><div class="node person">Finance Manager</div><div class="line"></div><div class="node agent">Finance Assistant</div></div>
+      </div>
+    </div>
+    <ul class="clean">
+      <li>Each manager sees and approves <b>only their own assistants’</b> work</li>
+      <li>No manager assigned? Approvals go to the <b>administrator</b> — nothing falls through the cracks</li>
+      <li>Reassign an assistant and its waiting approvals <b>move with it</b></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Getting started</div>
+  <h2>A 30-day pilot, measured in hours and pounds</h2>
+  <div class="timeline">
+    <div class="card"><h3>Week 1 · Set up</h3><p>Pick 2–3 routine jobs. Name the manager for each assistant. Set the spending limits.</p></div>
+    <div class="card"><h3>Weeks 2–3 · Use</h3><p>Assistants work through real work on their own and alongside the team. Managers approve the important steps.</p></div>
+    <div class="card"><h3>Week 4 · Decide</h3><p>Review hours saved, response times and actual spend against the limit.</p></div>
+  </div>
+  <div class="grid g4" style="margin-top:1.2em">
+    <div class="card"><h3>Hours saved</h3><p>Incl. work done unprompted</p></div>
+    <div class="card"><h3>Faster replies</h3><p>Turnaround time</p></div>
+    <div class="card"><h3>Spend vs. limit</h3><p>Straight from the dashboard</p></div>
+    <div class="card"><h3>Approval rate</h3><p>How often managers say yes</p></div>
+  </div>
+  <p class="note">Start with assistants working alongside the team, then switch on independent working for the jobs you trust them with. The pilot can start in demo mode at no AI cost.</p>
+</section>
+
+<!-- 9 -->
+<section class="slide title-slide">
+  <div class="kicker">The decision</div>
+  <h1>Approve a 30-day pilot</h1>
+  <p class="lead">One team · 2–3 routine jobs · a fixed monthly AI spending limit you choose · a clear go/no-go based on hours saved and pounds spent.</p>
+  <div class="footer"><span>AgentMaster</span><span>Questions?</span></div>
+</section>
+
+</div>
+<div class="nav" id="nav"></div>
+<script>
+  const slides = [...document.querySelectorAll(".slide")];
+  let current = 0;
+  const show = index => {
+    current = Math.max(0, Math.min(slides.length - 1, index));
+    slides.forEach((slide, i) => slide.classList.toggle("active", i === current));
+    document.getElementById("nav").textContent = `${current + 1} / ${slides.length}`;
+  };
+  document.addEventListener("keydown", event => {
+    if (event.target instanceof HTMLInputElement) return;
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(event.key)) { event.preventDefault(); show(current + 1); }
+    if (["ArrowLeft", "PageUp", "Backspace"].includes(event.key)) { event.preventDefault(); show(current - 1); }
+    if (event.key === "Home") show(0);
+    if (event.key === "End") show(slides.length - 1);
+  });
+  document.addEventListener("click", event => {
+    if (event.target.closest("input, label")) return;
+    show(current + (event.clientX > innerWidth / 2 ? 1 : -1));
+  });
+
+  const money = value => value.toLocaleString("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 });
+  const number = id => Math.max(0, Number(document.getElementById(id).value) || 0);
+  const calculate = () => {
+    const hours = number("staff") * number("hours") * number("weeks");
+    const value = hours * number("rate");
+    const cost = number("budget") * 12;
+    document.getElementById("outHours").textContent = Math.round(hours).toLocaleString("en-GB");
+    document.getElementById("outValue").textContent = money(value);
+    document.getElementById("outCost").textContent = money(cost);
+    document.getElementById("outNet").textContent = money(value - cost);
+    document.getElementById("outRoi").textContent = cost > 0 ? `${money(value / cost)}` : "—";
+  };
+  document.querySelectorAll(".inputs input").forEach(input => input.addEventListener("input", calculate));
+  calculate();
+  show(0);
+</script>
+</body>
+</html>

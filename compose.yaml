@@ -1,0 +1,51 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://agentmaster:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/agentmaster
+      CUSTOMER_NAME: ${CUSTOMER_NAME:?Set CUSTOMER_NAME}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      TRUST_PROXY: ${TRUST_PROXY:-true}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Set PUBLIC_ORIGIN}
+      ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}
+      ENTRA_CLIENT_ID: ${ENTRA_CLIENT_ID:-}
+      ENTRA_CLIENT_SECRET: ${ENTRA_CLIENT_SECRET:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_INPUT_PRICE: ${OPENAI_INPUT_PRICE:-}
+      OPENAI_OUTPUT_PRICE: ${OPENAI_OUTPUT_PRICE:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-3-5-haiku-latest}
+      ANTHROPIC_INPUT_PRICE: ${ANTHROPIC_INPUT_PRICE:-}
+      ANTHROPIC_OUTPUT_PRICE: ${ANTHROPIC_OUTPUT_PRICE:-}
+      # Development only: lets connections use plain HTTP and loopback addresses.
+      ALLOW_LOCAL_CONNECTORS: ${ALLOW_LOCAL_CONNECTORS:-false}
+    volumes:
+      # Read-only locations agents may be granted in the console. Defaults are separate per customer project.
+      - ${AGENT_FILES_DIR:-./customer-data/${COMPOSE_PROJECT_NAME}/files}:/data/files:ro
+      - ${NETWORK_SHARES_DIR:-./customer-data/${COMPOSE_PROJECT_NAME}/shares}:/data/shares:ro
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: agentmaster
+      POSTGRES_USER: agentmaster
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentmaster -d agentmaster"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+volumes:
+  database:
