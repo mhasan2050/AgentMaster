@@ -4,7 +4,7 @@ function required(name: string): string {
   return value;
 }
 
-export type ProviderName = "demo" | "openai" | "anthropic";
+export type ProviderName = "demo" | "openai" | "anthropic" | "ollama";
 
 export type Provider = {
   name: ProviderName;
@@ -12,6 +12,7 @@ export type Provider = {
   key: string;
   inputPrice: number;
   outputPrice: number;
+  baseUrl?: string;
 };
 
 export function entraConfig(publicOrigin: string) {
@@ -43,6 +44,27 @@ function provider(name: "openai" | "anthropic"): Provider | null {
   return { name, key, model, inputPrice: Number(input), outputPrice: Number(output) };
 }
 
+function ollamaProvider(): Provider | null {
+  const baseUrl = process.env.OLLAMA_BASE_URL?.trim();
+  const model = process.env.OLLAMA_MODEL?.trim();
+  if (!baseUrl && !model) return null;
+  if (!baseUrl) throw new Error("OLLAMA_BASE_URL must be configured when OLLAMA_MODEL is set");
+  if (!model) throw new Error("OLLAMA_MODEL must be configured when OLLAMA_BASE_URL is set");
+  let parsedUrl: URL;
+  try { parsedUrl = new URL(baseUrl); } catch { throw new Error("OLLAMA_BASE_URL must be a valid HTTP(S) URL"); }
+  if (!["http:", "https:"].includes(parsedUrl.protocol) || parsedUrl.username || parsedUrl.password || parsedUrl.search || parsedUrl.hash) {
+    throw new Error("OLLAMA_BASE_URL must be an HTTP(S) URL without credentials, query, or fragment");
+  }
+  return {
+    name: "ollama",
+    model,
+    key: "ollama",
+    inputPrice: 0,
+    outputPrice: 0,
+    baseUrl: baseUrl.replace(/\/+$/, "")
+  };
+}
+
 export function loadConfig() {
   const databaseUrl = required("DATABASE_URL");
   const customerName = required("CUSTOMER_NAME");
@@ -58,7 +80,7 @@ export function loadConfig() {
   }
   const secure = process.env.COOKIE_SECURE !== "false";
   if (secure && parsedOrigin.protocol !== "https:") throw new Error("Secure cookies require an HTTPS PUBLIC_ORIGIN");
-  const providers = [provider("openai"), provider("anthropic")].filter((p): p is Provider => p !== null);
+  const providers = [provider("openai"), provider("anthropic"), ollamaProvider()].filter((p): p is Provider => p !== null);
   return { databaseUrl, customerName, adminEmail, adminPassword, sessionSecret, publicOrigin, secure,
     trustProxy: process.env.TRUST_PROXY === "true", providers, entra: entraConfig(publicOrigin) };
 }

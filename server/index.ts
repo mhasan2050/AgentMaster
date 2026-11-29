@@ -350,7 +350,7 @@ autonomyRoutes(app, pool, config.providers);
 
 app.get("/api/providers", (_req, res) => res.json([
   { name: "demo", model: "Simulated response", configured: true },
-  ...(["openai", "anthropic"] as const).map(name => {
+  ...(["openai", "anthropic", "ollama"] as const).map(name => {
     const provider = config.providers.find(p => p.name === name);
     return { name, model: provider?.model ?? "Not configured", configured: !!provider };
   })
@@ -481,7 +481,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 app.post("/api/runs", async (req, res) => {
   const { agentId, prompt, provider: providerName, connectionIds, confirmDataSharing } = req.body ?? {};
-  if (!validText(agentId, 100) || !validText(prompt, 10000) || !["demo", "openai", "anthropic"].includes(providerName)) {
+  if (!validText(agentId, 100) || !validText(prompt, 10000) || !["demo", "openai", "anthropic", "ollama"].includes(providerName)) {
     res.status(400).json({ error: "Choose an agent and provider, and enter a task of at most 10,000 characters" }); return;
   }
   const provider = config.providers.find(p => p.name === providerName);

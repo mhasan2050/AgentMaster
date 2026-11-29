@@ -168,7 +168,7 @@ function SettingsModal({ api, agent, data, providers, close, saved }: { api: Api
     <label>Standing objective<textarea rows={4} maxLength={4000} value={objective} onChange={e => setObjective(e.target.value)} placeholder="e.g. Keep the support inbox under control: draft replies to new customer emails and flag anything urgent."/></label>
     <span className="field-help">Leave blank if the agent should only react to triggers, goals and delegated work.</span>
     <label>Check in every (minutes)<input type="number" min={data.limits.minInterval} max={10080} required value={interval} onChange={e => setInterval(e.target.value)}/></label>
-    <label>Model provider<select value={provider} onChange={e => setProvider(e.target.value)}>{providers.filter(item => item.configured).map(item => <option key={item.name} value={item.name}>{item.name === "demo" ? "Simulated (demo, no cost)" : `${item.name} · ${item.model}`}</option>)}</select></label>
+    <label>Model provider<select value={provider} onChange={e => setProvider(e.target.value)}>{providers.filter(item => item.configured).map(item => <option key={item.name} value={item.name}>{item.name === "demo" ? "Simulated (demo, no cost)" : `${item.name === "ollama" ? "Ollama" : item.name} · ${item.model}`}</option>)}</select></label>
     {provider !== "demo" && <>
       <label>Business systems it may use on its own</label>
       {available.length ? available.map(connection => <label className="check-row" key={connection.id}><input type="checkbox" checked={connections.includes(connection.id)} onChange={() => setConnections(toggle(connections, connection.id))}/> {connection.name}</label>)

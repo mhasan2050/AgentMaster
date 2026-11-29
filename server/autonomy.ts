@@ -279,7 +279,7 @@ export function autonomyRoutes(app: Express, pool: Pool, providers: Provider[]) 
   app.put("/api/agents/:id/autonomy", async (req, res) => {
     const { enabled, objective, intervalMinutes, provider, connectionIds, confirmDataSharing, memoryEnabled, delegates } = req.body ?? {};
     if (typeof enabled !== "boolean" || !textIn(objective, 4000, true) || !integerIn(intervalMinutes, MIN_INTERVAL_MINUTES, 10080) ||
-        typeof memoryEnabled !== "boolean" || !["demo", "openai", "anthropic"].includes(provider) ||
+        typeof memoryEnabled !== "boolean" || !["demo", "openai", "anthropic", "ollama"].includes(provider) ||
         !Array.isArray(connectionIds) || connectionIds.length > 5 || !connectionIds.every(id => typeof id === "string" && ID.test(id)) ||
         !Array.isArray(delegates) || delegates.length > 10 || !delegates.every(id => typeof id === "string" && id.length <= 100)) {
       res.status(400).json({ error: `Provide the on/off switch, an objective of at most 4,000 characters, an interval of ${MIN_INTERVAL_MINUTES}–10,080 minutes, a provider, up to five connections and up to ten colleagues` }); return;

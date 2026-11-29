@@ -78,14 +78,14 @@ With Docker Desktop installed, run from the project root:
 ```sh
 scripts/demo-up.sh            # build, start, load demo org, print sign-in details, open the browser
 scripts/demo-up.sh status     # container status; also: logs, credentials
-scripts/demo-up.sh up --llm   # same, and connect a real OpenAI or Anthropic model
-scripts/demo-up.sh llm        # connect or change the real model on an existing demo
-scripts/demo-up.sh llm-off    # remove the AI key; back to the free demo model
+scripts/demo-up.sh up --llm   # same, and connect OpenAI, Anthropic, or local Ollama
+scripts/demo-up.sh llm        # connect or change the model on an existing demo
+scripts/demo-up.sh llm-off    # remove model settings; back to the free demo model
 scripts/demo-up.sh down       # stop, keeping data
 scripts/demo-up.sh reset      # delete the demo database and generated credentials
 ```
 
-This runs the same image and Compose stack (app + PostgreSQL) used for customer deployments, bound to `127.0.0.1` only, as Compose project `agentmaster-demo`. On first run it generates unique passwords and secrets in `~/.agentmaster-demo/demo.env` (mode `0600`, outside the repository). It also creates two operator line managers, puts them under the administrator, and assigns the starter agents to them so the org chart and manager approval queues are populated. On first run it also switches on autonomy for Customer Support (an objective that saves a memory note and delegates a refund check to Finance Assistant) and Finance Assistant (a three-step supplier review goal), so **Autonomy** shows work in progress straight away; later runs leave these settings alone. Sample read-only files are placed in `~/.agentmaster-demo/files`. The free demo provider needs no AI keys. For a real model, `llm` asks for the provider, API key (hidden input), model and prices in GBP per million tokens (convert the provider's USD price). It checks the key with the provider, warns if the model is not listed for the account, saves the settings to the private env file, and restarts the app; then choose that provider in **Playground**. Prompts and any connected data go to the provider, and usage is billed to your provider account, so use demo data and set a provider-side spending limit as well as the portal budgets. For scripted setup, set `DEMO_LLM_PROVIDER`, `DEMO_LLM_API_KEY`, `DEMO_LLM_MODEL`, `DEMO_LLM_INPUT_PRICE` and `DEMO_LLM_OUTPUT_PRICE`. Override the port on first run with `DEMO_PORT=3081` (it is then saved in the env file) and the location with `DEMO_HOME`. This is plain HTTP on localhost for demonstrations, not a customer deployment.
+This runs the same image and Compose stack (app + PostgreSQL) used for customer deployments, bound to `127.0.0.1` only, as Compose project `agentmaster-demo`. On first run it generates unique passwords and secrets in `~/.agentmaster-demo/demo.env` (mode `0600`, outside the repository). It also creates two operator line managers, puts them under the administrator, and assigns the starter agents to them so the org chart and manager approval queues are populated. On first run it also switches on autonomy for Customer Support (an objective that saves a memory note and delegates a refund check to Finance Assistant) and Finance Assistant (a three-step supplier review goal), so **Autonomy** shows work in progress straight away; later runs leave these settings alone. Sample read-only files are placed in `~/.agentmaster-demo/files`. The free demo provider needs no AI keys. The `llm` command can configure OpenAI or Anthropic (API key, model and GBP prices) or local Ollama (model and base URL, no API key or model price); it rebuilds and restarts the app with the selected settings. Ollama must already be running on the host; the default URL `http://host.docker.internal:11434/v1` connects from Docker Desktop. Cloud model prompts and connected data are sent to the provider and billed to your account, so use demo data and set a provider-side spending limit. For scripted setup, set `DEMO_LLM_PROVIDER` and `DEMO_LLM_MODEL`; OpenAI/Anthropic additionally need `DEMO_LLM_API_KEY`, `DEMO_LLM_INPUT_PRICE` and `DEMO_LLM_OUTPUT_PRICE`, while Ollama optionally accepts `DEMO_LLM_BASE_URL`. Override the port on first run with `DEMO_PORT=3081` (it is then saved in the env file) and the location with `DEMO_HOME`. This is plain HTTP on localhost for demonstrations, not a customer deployment.
 
 ## Run a local demo
 
@@ -172,7 +172,27 @@ Changing the configured tenant does not transfer approved accounts: approvals ar
 
 Set `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`, the matching model name, and **both** input and output prices in GBP (£) per million tokens in the customer environment file (convert the provider's USD list price at your chosen exchange rate). Prices must be positive. Check the current model identifier, availability, pricing, and data-processing terms with the provider; the sample model names are examples, not guarantees. Restart the customer app after changing configuration.
 
-Only the selected provider receives the task and agent role, plus, when connections are used, the tool definitions and whatever the agent's tools return. No live credentials are configured by default. Configuration is operator-managed, not editable in the portal, and only the fixed official provider endpoints are used. OpenAI and Anthropic response handling is implemented but has only been tested here with a mocked provider, not a real paid account. Model-specific parameters or API changes may require adapter updates.
+#### Run with local Ollama
+
+Install Ollama, download a model, and make sure its server is running:
+
+```sh
+ollama pull qwen3:8b
+ollama serve
+```
+
+In the private environment file, configure the model and Ollama's OpenAI-compatible API base URL:
+
+```sh
+OLLAMA_MODEL=qwen3:8b
+OLLAMA_BASE_URL=http://127.0.0.1:11434/v1
+```
+
+If AgentMaster runs in Docker Compose while Ollama runs on the same macOS or Windows host, use `OLLAMA_BASE_URL=http://host.docker.internal:11434/v1` instead. For Linux, configure a host-reachable Ollama address and ensure Docker can access it. With `npm start` running directly on the same machine as Ollama, `127.0.0.1` is appropriate. Restart AgentMaster, then choose **Ollama** in Playground or the autonomy settings. Ollama runs locally and is configured at zero model cost; connected-system data remains accessible to that local model, so use connections and prompts accordingly. Ollama models vary in tool-calling support, and some may not work well with agent tools.
+
+AgentMaster requests Ollama's non-thinking mode so thinking tokens do not exhaust the response limit before an answer is produced. Check `ollama list` and ensure the configured model matches an installed model; a missing model returns HTTP 404.
+
+Only the selected provider receives the task and agent role, plus, when connections are used, the tool definitions and whatever the agent's tools return. No live credentials are configured by default. Configuration is operator-managed, not editable in the portal. OpenAI and Anthropic use their official endpoints; Ollama uses the configured local OpenAI-compatible endpoint. OpenAI and Anthropic response handling is implemented but has only been tested here with a mocked provider, not a real paid account. Model-specific parameters or API changes may require adapter updates.
 
 ### Budget behavior and limitations
 

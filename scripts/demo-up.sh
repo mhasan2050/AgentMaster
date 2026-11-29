@@ -5,12 +5,13 @@
 #
 #   scripts/demo-up.sh [up|status|logs|credentials|llm|llm-off|down|reset] [--llm] [--no-open]
 #
-#   up --llm   also connect a real AI model (OpenAI or Anthropic); "llm" does this on its own
-#   llm-off    remove the AI key and return to the free demo model
+#   up --llm   also connect a model (OpenAI, Anthropic, or local Ollama); "llm" does this on its own
+#   llm-off    remove model settings and return to the free demo model
 #
 # Environment overrides: DEMO_PORT (default 3080), DEMO_HOME (default ~/.agentmaster-demo).
-# Non-interactive live model: DEMO_LLM_PROVIDER (openai|anthropic), DEMO_LLM_API_KEY,
-#   DEMO_LLM_MODEL, DEMO_LLM_INPUT_PRICE, DEMO_LLM_OUTPUT_PRICE (GBP per million tokens).
+# Non-interactive model: DEMO_LLM_PROVIDER (openai|anthropic|ollama), DEMO_LLM_MODEL.
+# OpenAI/Anthropic also need DEMO_LLM_API_KEY and prices (GBP per million tokens);
+# Ollama optionally accepts DEMO_LLM_BASE_URL (defaults to host.docker.internal).
 set -euo pipefail
 
 PROJECT="agentmaster-demo"
@@ -187,11 +188,14 @@ EOF
 
 llm_summary() {
   local name label summary=""
+  if [[ -n "$(env_value OLLAMA_BASE_URL)" ]]; then
+    summary="local Ollama $(env_value OLLAMA_MODEL) at $(env_value OLLAMA_BASE_URL) (no model charge)"
+  fi
   for name in OPENAI ANTHROPIC; do
     if [[ "$name" == OPENAI ]]; then label=OpenAI; else label=Anthropic; fi
     [[ -n "$(env_value "${name}_API_KEY")" ]] && summary+="${summary:+, }live $label $(env_value "${name}_MODEL") (£$(env_value "${name}_INPUT_PRICE") in / £$(env_value "${name}_OUTPUT_PRICE") out per million tokens)"
   done
-  echo "${summary:-free demo model only — run \"$0 llm\" to connect a real one}"
+  echo "${summary:-free demo model only — run \"$0 llm\" to connect a model}"
 }
 
 # Rewrites the private env file with the given KEY VALUE pairs; an empty value removes the key.
@@ -243,19 +247,32 @@ check_llm() {
 configure_llm() {
   require_env
   local provider="${DEMO_LLM_PROVIDER:-}" key="${DEMO_LLM_API_KEY:-}" model="${DEMO_LLM_MODEL:-}"
-  local input="${DEMO_LLM_INPUT_PRICE:-}" output="${DEMO_LLM_OUTPUT_PRICE:-}" prefix default_model answer
+  local input="${DEMO_LLM_INPUT_PRICE:-}" output="${DEMO_LLM_OUTPUT_PRICE:-}" base_url="${DEMO_LLM_BASE_URL:-}" prefix default_model answer
   cat <<'EOF'
 
-  Connect a real AI model
-  • Requests, and any data from connected systems, are sent to the provider you choose. Use demo data.
-  • Usage is charged to your provider account; the portal's budgets (default £50 per month overall,
-    £20 per agent) block new runs when the estimate would exceed them. Also set a limit with the provider.
-  • Prices are needed in GBP per million tokens: take the provider's USD price and convert it.
+  Connect a model
+  • OpenAI/Anthropic send requests and connected data to their cloud APIs and charge for usage.
+  • Ollama runs locally; make sure its server is running and use demo data.
+  • Cloud model prices are needed in GBP per million tokens (convert the provider's USD price).
 
 EOF
-  ask provider "Provider (openai/anthropic)" openai
+  ask provider "Provider (openai/anthropic/ollama)" openai
   provider="$(tr '[:upper:]' '[:lower:]' <<<"$provider")"
-  [[ "$provider" == openai || "$provider" == anthropic ]] || fail "Provider must be openai or anthropic."
+  [[ "$provider" == openai || "$provider" == anthropic || "$provider" == ollama ]] || fail "Provider must be openai, anthropic or ollama."
+  if [[ "$provider" == ollama ]]; then
+    [[ -n "$(env_value OLLAMA_MODEL)" ]] && default_model="$(env_value OLLAMA_MODEL)" || default_model="qwen3:8b"
+    ask model "Ollama model (download it first with ollama pull)" "$default_model"
+    [[ "$model" =~ ^[A-Za-z0-9._:/-]{1,100}$ ]] || fail "Invalid model name."
+    if [[ -t 0 ]]; then
+      ask base_url "Ollama OpenAI-compatible base URL" "http://host.docker.internal:11434/v1"
+    else
+      [[ -n "$base_url" ]] || base_url="http://host.docker.internal:11434/v1"
+    fi
+    [[ "$base_url" =~ ^https?://[A-Za-z0-9._:-]+(:[0-9]+)?(/[A-Za-z0-9._/-]*)?$ ]] || fail "Invalid Ollama base URL."
+    update_env OLLAMA_BASE_URL "$base_url" OLLAMA_MODEL "$model"
+    say "Saved. In the portal, open Playground and choose \"ollama\". Local model usage has no provider charge."
+    return
+  fi
   prefix="$(tr '[:lower:]' '[:upper:]' <<<"$provider")"
   if [[ "$provider" == openai ]]; then default_model="gpt-4o-mini"; else default_model="claude-3-5-haiku-latest"; fi
   [[ -n "$(env_value "${prefix}_MODEL")" ]] && default_model="$(env_value "${prefix}_MODEL")"
@@ -278,8 +295,8 @@ EOF
 
 restart_if_running() {
   if compose ps --status running --services 2>/dev/null | grep -qx app; then
-    say "Restarting the application with the new AI settings…"
-    compose up -d app
+    say "Rebuilding and restarting the application with the new model settings…"
+    compose up -d --build app
     wait_until_ready
   else
     say "The demo is not running; the settings apply on the next '$0 up'."
@@ -307,8 +324,9 @@ case "$COMMAND" in
   llm-off)
     require_tools; require_env
     update_env OPENAI_API_KEY "" OPENAI_MODEL "" OPENAI_INPUT_PRICE "" OPENAI_OUTPUT_PRICE "" \
-      ANTHROPIC_API_KEY "" ANTHROPIC_MODEL "" ANTHROPIC_INPUT_PRICE "" ANTHROPIC_OUTPUT_PRICE ""
-    say "AI keys removed; only the free demo model is available."
+      ANTHROPIC_API_KEY "" ANTHROPIC_MODEL "" ANTHROPIC_INPUT_PRICE "" ANTHROPIC_OUTPUT_PRICE "" \
+      OLLAMA_BASE_URL "" OLLAMA_MODEL ""
+    say "Model settings removed; only the free demo model is available."
     restart_if_running
     ;;
   down) require_tools; require_env; compose down; say "Stopped. Data is kept; run '$0 up' to resume." ;;

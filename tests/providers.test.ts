@@ -23,6 +23,29 @@ test("Anthropic adapter sends the role and extracts reported usage", async () =>
   } finally { globalThis.fetch = original; }
 });
 
+test("Ollama uses its configured OpenAI-compatible endpoint and zero-cost provider settings", async () => {
+  const original = globalThis.fetch;
+  const provider: Provider = {
+    name: "ollama", model: "local-model", key: "ollama", inputPrice: 0, outputPrice: 0,
+    baseUrl: "http://127.0.0.1:11434/v1"
+  };
+  try {
+    globalThis.fetch = async (input, init) => {
+      assert.equal(input, "http://127.0.0.1:11434/v1/chat/completions");
+      assert.equal((init?.headers as Record<string, string>).authorization, "Bearer ollama");
+      const body = JSON.parse(String(init?.body));
+      assert.equal(body.model, "local-model");
+      assert.equal(body.reasoning_effort, "none");
+      assert.deepEqual(body.messages, [{ role: "system", content: "Be helpful" }, { role: "user", content: "Hello" }]);
+      return Response.json({
+        choices: [{ message: { content: "Hi" } }],
+        usage: { prompt_tokens: 12, completion_tokens: 4 }
+      });
+    };
+    assert.deepEqual(await callProvider(provider, "Be helpful", "Hello"), { text: "Hi", inputTokens: 12, outputTokens: 4 });
+  } finally { globalThis.fetch = original; }
+});
+
 test("tool conversations use each provider's tool format and replay results", async () => {
   const original = globalThis.fetch;
   const tools = [{ name: "c1_read_file", description: "Read a file", parameters: { type: "object", properties: { path: { type: "string" } } } }];

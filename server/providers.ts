@@ -18,10 +18,12 @@ function objectArgs(value: unknown): Record<string, unknown> | null {
 }
 
 async function post(provider: Provider, body: unknown): Promise<Record<string, unknown>> {
-  const openai = provider.name === "openai";
-  const url = openai ? "https://api.openai.com/v1/chat/completions" : "https://api.anthropic.com/v1/messages";
+  const openaiCompatible = provider.name !== "anthropic";
+  const url = provider.name === "ollama"
+    ? `${provider.baseUrl}/chat/completions`
+    : provider.name === "openai" ? "https://api.openai.com/v1/chat/completions" : "https://api.anthropic.com/v1/messages";
   const headers: Record<string, string> = { "content-type": "application/json" };
-  if (openai) headers.authorization = ["Bearer", provider.key].join(" ");
+  if (openaiCompatible) headers.authorization = ["Bearer", provider.key].join(" ");
   else { headers["x-api-key"] = provider.key; headers["anthropic-version"] = "2023-06-01"; }
   let response: Response;
   try {
@@ -44,24 +46,25 @@ async function post(provider: Provider, body: unknown): Promise<Record<string, u
  * the caller executes any requested tools and feeds the results back with addResults before the next step.
  */
 export function createConversation(provider: Provider, role: string, prompt: string, tools: ToolSpec[] = [], maxTokens = 512) {
-  const openai = provider.name === "openai";
-  const messages: unknown[] = openai ? [{ role: "system", content: role }, { role: "user", content: prompt }] : [{ role: "user", content: prompt }];
+  const openaiCompatible = provider.name !== "anthropic";
+  const messages: unknown[] = openaiCompatible ? [{ role: "system", content: role }, { role: "user", content: prompt }] : [{ role: "user", content: prompt }];
   return {
     async step(allowTools: boolean): Promise<Step> {
       const offered = tools.length > 0;
-      const body = openai
-        ? { model: provider.model, max_tokens: maxTokens, messages, ...(offered ? {
+      const body = openaiCompatible
+        ? { model: provider.model, max_tokens: maxTokens, messages,
+            ...(provider.name === "ollama" ? { reasoning_effort: "none" } : {}), ...(offered ? {
             tools: tools.map(tool => ({ type: "function", function: tool })), tool_choice: allowTools ? "auto" : "none" } : {}) }
         : { model: provider.model, max_tokens: maxTokens, system: role, messages, ...(offered ? {
             tools: tools.map(tool => ({ name: tool.name, description: tool.description, input_schema: tool.parameters })),
             tool_choice: { type: allowTools ? "auto" : "none" } } : {}) };
       const result = await post(provider, body);
       const usage = result.usage as Record<string, unknown> | undefined;
-      const inputTokens = openai ? usage?.prompt_tokens : usage?.input_tokens;
-      const outputTokens = openai ? usage?.completion_tokens : usage?.output_tokens;
+      const inputTokens = openaiCompatible ? usage?.prompt_tokens : usage?.input_tokens;
+      const outputTokens = openaiCompatible ? usage?.completion_tokens : usage?.output_tokens;
       let text = "";
       const toolCalls: ToolCall[] = [];
-      if (openai) {
+      if (openaiCompatible) {
         const message = (result.choices as Array<{ message?: { content?: unknown; tool_calls?: unknown } }> | undefined)?.[0]?.message;
         if (typeof message?.content === "string") text = message.content;
         const requested = Array.isArray(message?.tool_calls) ? message.tool_calls as Array<{ id?: unknown; function?: { name?: unknown; arguments?: unknown } }> : [];
@@ -96,7 +99,7 @@ export function createConversation(provider: Provider, role: string, prompt: str
     },
     /** Every tool call from the previous step must be answered, or the provider rejects the next request. */
     addResults(results: { id: string; content: string }[]) {
-      if (openai) for (const result of results) messages.push({ role: "tool", tool_call_id: result.id, content: result.content });
+      if (openaiCompatible) for (const result of results) messages.push({ role: "tool", tool_call_id: result.id, content: result.content });
       else messages.push({ role: "user", content: results.map(result => ({ type: "tool_result", tool_use_id: result.id, content: result.content })) });
     }
   };
